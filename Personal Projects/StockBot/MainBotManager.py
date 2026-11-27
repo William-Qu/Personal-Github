@@ -66,7 +66,6 @@ from MachineLearningTrader import configML
 from datetime import datetime
 ###-
 
-
 ###- Constants
 models = [HistGrad, MultLSTM, LrgLSTM, MultVar, Pct, Raw, SglPred, LogReg, Video, Trad]
 
@@ -86,9 +85,9 @@ PLOT = False
 PULL_DATA = True
 PREDICT = True
 SAVE_DICTS = True
-LOAD_DICTS = False
-BUY = True
+LOAD_DICTS = False # When running normally, only one that should be false
 SELL = True
+BUY = True
 RANK_MODELS = True
 
 # This is to manually add code in case you want to run individually code snippets so you don't have to uncomment the whole thing
@@ -96,12 +95,11 @@ DEVELOPER_OVERRIDE = False
 ###- 
 
 
-    
-###!!!###- Main Loop -###!!!###
+Dict_Top_Trad_Stocks = {}
+Dict_Top_Stock_Predictions = {}
 Dict_Failed_Requests = {}
 
-
-if not DEVELOPER_OVERRIDE:
+def Run_Bot_Manager(PULL_DATA=True, PREDICT=True, SAVE_DICTS=True, LOAD_DICTS=False, SELL=True, BUY=True, RANK_MODELS=True):
     print('-------------------------Starting BotManager-------------------------')
     
     #Train and Run all models and populate predictions into the dictionary
@@ -139,14 +137,12 @@ if not DEVELOPER_OVERRIDE:
     # Complete any BUY/SELL order requests and rank models
     if BUY or SELL:
         print('\n-------------------------Phase 3: Submit BUY/SELL Requests-------------------------')
-        Dict_Failed_Requests = {}
-        
+        if SELL:
+            Dict_Failed_Requests_Sell = Manager.CompleteSellRequests(tickers, models, Dict_Stock_Predictions)
+            Dict_Failed_Requests.update(Dict_Failed_Requests_Sell)
         if BUY:
             Dict_Failed_Requests_Buy = Manager.CompleteBuyRequests(tickers, models, Dict_Stock_Predictions, Dict_Top_Stock_Predictions, Dict_Top_Trad_Stocks, STOCKS_TO_PURCHASE)
             Dict_Failed_Requests.update(Dict_Failed_Requests_Buy)
-        if SELL: 
-            Dict_Failed_Requests_Sell = Manager.CompleteSellRequests(tickers, models, Dict_Stock_Predictions)
-            Dict_Failed_Requests.update(Dict_Failed_Requests_Sell)
 
         # Save the failed requests dictionary
         # If the dictionary is empty then it won't be saved
@@ -168,8 +164,11 @@ if not DEVELOPER_OVERRIDE:
         print('Model rankings have been saved!')
     
     print('-------------------------Closing BotManager-------------------------')
+
+
 ####!!!###- Main Loop -###!!!###
 
+if __name__ == '__main__' and not DEVELOPER_OVERRIDE:
+    Run_Bot_Manager(PULL_DATA, PREDICT, SAVE_DICTS, LOAD_DICTS, SELL, BUY, RANK_MODELS)
 
-
-
+####!!!###- Main Loop -###!!!###

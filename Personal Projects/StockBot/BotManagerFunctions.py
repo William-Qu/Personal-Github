@@ -109,16 +109,17 @@ def Load_Trad_Dictionary(file_name):
 def Load_Rankings_Dictionary(file_name):
     df = pd.read_csv(file_name)
 
-    dictionary = {}
+    Dict_Account_Info = {}
 
     for _, row in df.iterrows():
-        ticker = row["ticker"]
+        model_name = row['model']
 
-        metrics = row.drop("model").to_dict()
+        Dict_Account_Info[model_name] = {
+            'Total_Equity': row['Total_Equity'],
+            'Total_Cash': row['Total_Cash']
+        }
 
-        dictionary[ticker] = metrics
-
-    return dictionary
+    return Dict_Account_Info
 
 
 
@@ -330,24 +331,25 @@ def CompleteSellRequests(tickers, models, Dict_Stock_Predictions):
         
         # Complete the SELL order requests
         Dict_Current_Positions = alpaca_helper.GetCurrentPositions(trading_client)
-        
+        print(f'\nFor model {model_name}; Number of Current Shares: {len(Dict_Current_Positions[model_name])}')
+
         for ticker in Dict_Current_Positions:
             curr_pct_change = float(Dict_Current_Positions[ticker]['Current_Price']) / float(Dict_Current_Positions[ticker]['Average_Entry_Price'])
             
-            # If the current gains are greater than the next predicted gains or lower than 2% loss, then sell the stock
+            # If the current gains are greater than the next predicted gains or greater than 2% loss, then sell the stock
             if curr_pct_change > Dict_Stock_Predictions[model_name][ticker]['Predicted_Returns'] or curr_pct_change < 0.98:
                 print(f'Selling {(float(Dict_Current_Positions[ticker]['Quantity'])):.2f} shares of {ticker} for model {model_name}')
                 
                 try:
                     alpaca_helper.SellStock(trading_client, ticker, float(Dict_Current_Positions[ticker]['Quantity']))
                 except Exception as e:
-                    print(f'Purchasing {Dict_Current_Positions[ticker]['Quantity']} shares of {ticker} failed for {model_name} for reason {e}')
+                    print(f'Selling {Dict_Current_Positions[ticker]['Quantity']} shares of {ticker} failed for {model_name} for reason {e}')
                     Dict_Failed_Requests.setdefault(model_name, {})[ticker] = {
-                        'Predicted_Returns': round(Dict_Current_Positions[ticker]['Predicted_Returns'], 3),
-                        'Predicted_Price': round(Dict_Current_Positions[ticker]['Predicted_Price'], 3),
-                        'Current_Price': round(Dict_Current_Positions[ticker]['Current_Price'], 3),
-                        'xMSE': round(Dict_Current_Positions[ticker]['xMSE'], 2),
-                        'xR2': round(Dict_Current_Positions[ticker]['xR2'], 4),
+                        'Predicted_Returns': round(Dict_Stock_Predictions[ticker]['Predicted_Returns'], 3),
+                        'Predicted_Price': round(Dict_Stock_Predictions[ticker]['Predicted_Price'], 3),
+                        'Current_Price': round(Dict_Stock_Predictions[ticker]['Current_Price'], 3),
+                        'xMSE': round(Dict_Stock_Predictions[ticker]['xMSE'], 2),
+                        'xR2': round(Dict_Stock_Predictions[ticker]['xR2'], 4),
                         'Buy_Sell': 'SELL',
                         'Exception': str(e)
                 }
@@ -375,7 +377,7 @@ def RankModels(models):
         }
 
         
-        print(f'\nFor model {model_name}; Total equity is: {total_equity}, total cash is: {total_cash}')
+        #print(f'\nFor model {model_name}; Total equity is: {total_equity}, total cash is: {total_cash}')
 
     # Rank the models based on the total equity    
     ranked_models = sorted(

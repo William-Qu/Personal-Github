@@ -1,39 +1,25 @@
 # These are helper functions that handle trading and statistics from Alpacas
-
-###- Import Statements 
-from alpaca.trading.client import TradingClient
-from alpaca.trading.requests import LimitOrderRequest
-from alpaca.trading.requests import GetOrdersRequest, MarketOrderRequest
-from alpaca.trading.enums import OrderSide, TimeInForce, QueryOrderStatus
-from alpaca.data.live import StockDataStream
-from alpaca.data.enums import DataFeed
-
+###- Import Statements
 from alpaca.data.historical import StockHistoricalDataClient
-from alpaca.data.requests import StockBarsRequest
-from alpaca.data.timeframe import TimeFrame
-from alpaca.data.enums import Adjustment
+from alpaca.data.requests import StockSnapshotRequest
 
 from alpaca.trading.client import TradingClient
 from alpaca.trading.requests import MarketOrderRequest
 from alpaca.trading.requests import TakeProfitRequest, StopLossRequest
 from alpaca.trading.enums import OrderSide, TimeInForce, OrderClass
 
-from alpaca.data.live import StockDataStream
-from alpaca.data.enums import DataFeed
-from alpaca.common.exceptions import APIError
-
-
 import pandas as pd
 ###-
 
 ###- Function Definitions
-CONST_ALPACA_KEY_MAIN = "PKYISF27TXAXUXHYQR5GOBXTZX"
-CONST_ALPACA_SECRET_MAIN = "DZiMGMhzGS36ot1GmXhqxuGRbxVRbNhRT4wRq7zHhVAc"
-
 
 def GetTradingClient(KEY, SECRET):
     trading_client = TradingClient(KEY, SECRET)
     return trading_client
+
+def GetHistoricalDataClient(KEY, SECRET):
+    historical_data_client = StockHistoricalDataClient(KEY, SECRET)
+    return historical_data_client
 
 
 def GetCurrentPositions(trading_client):
@@ -47,8 +33,8 @@ def GetCurrentPositions(trading_client):
     for position in positions:
         #print(position.symbol, position.avg_entry_price, position.current_price, position.qty)
         Dict_Current_Positions[position.symbol] = {
-            'Average_Entry_Price': position.avg_entry_price,
-            'Current_Price': position.current_price,
+            'Average_Entry_Price': round(float(position.avg_entry_price), 2),
+            'Current_Price': round(float(position.current_price), 2),
             'Quantity': position.qty
             }
     
@@ -118,6 +104,15 @@ def Buy_Stock_Traditional(trading_client, symbol, stop_loss_in, take_profit_in, 
     else:
         print(f"Market order placement for {quantity} of {symbol} failed.")
 
+# This will get the most recent prices of the tickers passed in
+def Get_Current_Prices(historical_data_client, symbols):
+    request_params = StockSnapshotRequest(
+        symbol_or_symbols=symbols,  # "AAPL",
+    )
+
+    snapshots = historical_data_client.get_stock_snapshot(request_params)
+
+    return {ticker: snapshot.latest_trade.price for ticker, snapshot in snapshots.items()}
 
 # This gets the tickers for the S&P500 stocks, only use this if an error occurs and modify the tickers in configML
 def GetSP500Tickers():
